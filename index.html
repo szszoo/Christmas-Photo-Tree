@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#102b4b" />
   <meta name="description" content="올해의 순간들을 모아 나만의 크리스마스 포토 트리를 만들어보세요." />
-  <title>Our Christmas Archive ✳</title>
+  <title>Our Christmas Archive</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Gowun+Batang:wght@400;700&family=Jua&display=swap" rel="stylesheet">
@@ -25,52 +25,53 @@
     </section>
 
     <section class="workspace" aria-label="크리스마스 포토 트리 편집기">
-      <aside class="editor-panel">
-        <div class="panel-heading"><span>01 / YOUR MEMORIES</span><span class="tiny-star">✳</span></div>
-        <h2>사진을 모아주세요.</h2>
-        <p class="panel-desc">사진을 여러 장 선택하면 트리 모양으로 자동 배치돼요. 사진을 눌러 교체하거나 드래그해서 위치를 바꿀 수 있어요.</p>
-        <label class="upload-button" for="photoInput"><span>＋</span> 사진 추가하기</label>
-        <input id="photoInput" type="file" accept="image/*" multiple hidden />
-        <div class="photo-count"><strong id="photoCount">0</strong> / 20 PHOTOS</div>
-        <div id="thumbList" class="thumb-list"><p class="empty-thumb">아직 추가된 사진이 없어요.</p></div>
-        <div class="panel-divider"></div>
-        <div class="panel-heading"><span>02 / POSTER TEXT</span></div>
-        <label class="field-label" for="titleInput">메인 타이틀</label>
-        <input class="text-input" id="titleInput" maxlength="28" value="Christmas Memories" />
-        <label class="field-label" for="subInput">서브 문구</label>
-        <input class="text-input" id="subInput" maxlength="42" value="little moments, big memories" />
-        <label class="field-label" for="dateInput">날짜</label>
-        <input class="text-input" id="dateInput" maxlength="18" value="DECEMBER · 2026" />
-        <div class="panel-divider"></div>
-        <div class="panel-heading"><span>03 / COLOR MOOD</span></div>
-        <div class="theme-picker" role="group" aria-label="배경 색상 선택">
-          <button class="theme-dot active" data-theme="blue" aria-label="네이비" title="Midnight Blue"></button>
-          <button class="theme-dot red" data-theme="red" aria-label="레드" title="Vintage Red"></button>
-          <button class="theme-dot green" data-theme="green" aria-label="그린" title="Pine Green"></button>
-        </div>
-        <button class="reset-button" id="resetButton">처음부터 다시 만들기 ↗</button>
-      </aside>
+        <aside class="editor-panel">
+            <div class="panel-heading"><span>01 / YOUR MEMORIES</span></div>
+            <h2>사진을 모아주세요.</h2>
+            <p class="panel-desc">
+                올해의 추억을 최대 15장까지 담아보세요.<br>
+                <strong>사진은 크리스마스 트리 모양으로 자동 배치되며 드래그로 위치를 바꿀 수 있어요.</strong>
+            </p>
+            <label class="upload-button" for="photoInput"><span>＋</span> 사진 추가하기</label>
+            <input id="photoInput" type="file" accept="image/*" multiple hidden />
+            <div class="photo-count"><strong id="photoCount">0</strong> / 15 PHOTOS</div>
+            <div id="thumbList" class="thumb-list"><p class="empty-thumb">아직 추가된 사진이 없어요.</p></div>
+            <div class="panel-divider"></div>
+            <div class="panel-heading"><span>02 / POSTER TEXT</span></div>
+            <label class="field-label" for="titleInput">메인 타이틀</label>
+            <input class="text-input" id="titleInput" maxlength="28" value="Christmas Memories" />
+            <label class="field-label" for="subInput">서브 문구</label>
+            <input class="text-input" id="subInput" maxlength="42" value="little moments, big memories" />
+            <label class="field-label" for="dateInput">날짜</label>
+            <input class="text-input" id="dateInput" maxlength="18" value="DECEMBER · 2026" />
+            <div class="panel-divider"></div>
+            <div class="panel-heading"><span>03 / COLOR MOOD</span></div>
+            <div class="theme-picker" role="group" aria-label="배경 색상 선택">
+                <button class="theme-dot active" data-theme="blue" aria-label="네이비" title="Midnight Blue"></button>
+                <button class="theme-dot red" data-theme="red" aria-label="레드" title="Vintage Red"></button>
+                <button class="theme-dot green" data-theme="green" aria-label="그린" title="Pine Green"></button>
+            </div>
+            <button class="save-button" id="saveButton">
+                포스터 이미지 저장 <span>↓</span>
+            </button>
+        </aside>
 
       <div class="preview-area">
         <div class="preview-label"><span>YOUR CHRISTMAS POSTER</span><span>✦ DRAG PHOTOS TO MOVE</span></div>
         <article class="poster theme-blue" id="poster">
           <div class="paper-grain"></div>
           <div class="poster-topline"><span>THE YEAR IN PICTURES</span><span>NO. 2026 — 12</span></div>
-          <div class="top-star">✦</div>
+          <div class="top-star">★</div>
           <div class="sparkle s1">✳</div><div class="sparkle s2">✦</div><div class="sparkle s3">✧</div>
           <div class="sparkle s4">✦</div><div class="sparkle s5">✳</div><div class="sparkle s6">✧</div>
           <div class="tree-stage" id="treeStage" aria-label="사진 트리"></div>
           <div class="poster-caption">
             <p class="poster-subtitle" id="posterSub">little moments, big memories</p>
             <h2 id="posterTitle">Christmas<br>Memories</h2>
-            <div class="poster-bottom"><span>✳ <span id="posterDate">DECEMBER · 2026</span></span><span>MADE WITH LOVE <b>♥</b></span></div>
+            <div class="poster-bottom"><span>✳ <span id="posterDate">DECEMBER · 2026</span></span><span>Little Archive</span></div>
           </div>
-          <div class="poster-footnote">SAVE THE MOMENTS · KEEP THE MAGIC</div>
+          <div class="poster-footnote">@hee_archive_</div>
         </article>
-        <div class="preview-actions">
-          <p>사진을 드래그해 원하는 위치로 옮겨보세요.</p>
-          <button class="save-button" id="saveButton">포스터 이미지 저장 <span>↓</span></button>
-        </div>
       </div>
     </section>
     <footer>MADE FOR THE MEMORIES THAT MATTER. <span>✳</span></footer>

@@ -1,176 +1,590 @@
-const MAX_PHOTOS = 20;
+
+const MAX_PHOTOS = 15;
+
 const photoInput = document.getElementById('photoInput');
 const treeStage = document.getElementById('treeStage');
 const thumbList = document.getElementById('thumbList');
 const photoCount = document.getElementById('photoCount');
 const poster = document.getElementById('poster');
+
 let photos = [];
 let activeTheme = 'blue';
 
-// A triangular arrangement: each lower row gets wider, creating a tree silhouette.
+// 사진 슬롯 위치
+// [가로 중심 위치, 세로 위치, 사진 너비]
 const slots = [
-  [50, 1, 15],
-  [39, 13, 16], [61, 13, 16],
-  [29, 25, 16], [49, 25, 16], [69, 25, 16],
-  [22, 37, 15], [41, 37, 16], [60, 37, 16], [79, 37, 15],
-  [17, 49, 15], [34, 49, 16], [51, 49, 16], [68, 49, 16], [85, 49, 15],
-  [22, 61, 15], [41, 61, 16], [60, 61, 16], [79, 61, 15],
-  [50, 73, 16]
+  [50, 0, 21],
+  [40, 17, 20],
+  [60, 17, 20],
+  [30, 34, 19.5],
+  [50, 34, 19.5],
+  [70, 34, 19.5],
+  [21, 51, 19],
+  [40.3, 51, 19],
+  [59.7, 51, 19],
+  [79, 51, 19],
+  [11.5, 68, 18.5],
+  [30.75, 68, 18.5],
+  [50, 68, 18.5],
+  [69.25, 68, 18.5],
+  [88.5, 68, 18.5]
 ];
-const rotations = [-5, 3, -2, 4, -4, 2, -3, 5, -1, 3, -4, 2, -2, 4, -3, 2, -4, 3, -2, 1];
 
-photoInput.addEventListener('change', (event) => {
-  const files = [...event.target.files].filter(file => file.type.startsWith('image/'));
+const rotations = [
+  -3, 3, -3, -4, 2, 4, 3, -2, 2, -3, -4, 2, -2, 3, -3
+];
+
+
+// ========================================
+// 사진 추가
+// ========================================
+
+photoInput.addEventListener('change', async (event) => {
+  const files = [...event.target.files].filter(file =>
+    file.type.startsWith('image/')
+  );
+
   const room = MAX_PHOTOS - photos.length;
-  files.slice(0, room).forEach(file => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      photos.push({ src: reader.result, name: file.name });
-      render();
-    };
-    reader.readAsDataURL(file);
-  });
-  if (files.length > room) alert(`사진은 최대 ${MAX_PHOTOS}장까지 추가할 수 있어요.`);
-  photoInput.value = '';
+
+  if (room <= 0) {
+    alert('사진은 최대 15장까지 추가할 수 있어요.');
+    photoInput.value = '';
+    return;
+  }
+
+  if (files.length > room) {
+    alert(`사진은 최대 15장까지 추가할 수 있어요. ${room}장만 추가됩니다.`);
+  }
+
+  const selectedFiles = files.slice(0, room);
+
+  try {
+    const loadedPhotos = await Promise.all(
+      selectedFiles.map(file => {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+
+          reader.onload = () => {
+            resolve({
+              src: reader.result,
+              name: file.name
+            });
+          };
+
+          reader.onerror = () => {
+            reject(new Error(`${file.name} 파일을 읽지 못했어요.`));
+          };
+
+          reader.readAsDataURL(file);
+        });
+      })
+    );
+
+    photos.push(...loadedPhotos);
+    render();
+
+  } catch (error) {
+    console.error(error);
+    alert(error.message);
+
+  } finally {
+    photoInput.value = '';
+  }
 });
+
+
+// ========================================
+// 트리 렌더링
+// ========================================
 
 function render() {
   treeStage.innerHTML = '';
-  const count = Math.max(photos.length, 12);
-  // Empty frames are shown as subtle paper placeholders until photos are added.
-  for (let i = 0; i < count; i++) {
+
+  for (let i = 0; i < MAX_PHOTOS; i++) {
     const [x, y, width] = slots[i];
+
     const card = document.createElement('div');
+
     card.className = `photo-card${photos[i] ? '' : ' empty'}`;
+
     card.style.setProperty('--x', `${x - width / 2}%`);
     card.style.setProperty('--y', `${y}%`);
     card.style.setProperty('--w', `${width}%`);
     card.style.setProperty('--r', `${rotations[i]}deg`);
+
     card.dataset.index = i;
+
     if (photos[i]) {
+      const imageFrame = document.createElement('div');
+
+      imageFrame.className = 'photo-image';
+      imageFrame.dataset.index = i;
+
       const img = document.createElement('img');
+
       img.src = photos[i].src;
       img.alt = photos[i].name || `추억 사진 ${i + 1}`;
+
+      imageFrame.appendChild(img);
+
       const number = document.createElement('span');
+
       number.className = 'card-number';
-      number.textContent = `MEMORY · ${String(i + 1).padStart(2, '0')}`;
-      card.append(img, number);
+      number.textContent =
+        `MEMORY · ${String(i + 1).padStart(2, '0')}`;
+
+      card.append(imageFrame, number);
+
       enableDrag(card);
     }
+
     treeStage.append(card);
   }
+
   photoCount.textContent = photos.length;
+
   renderThumbs();
 }
 
+
+// ========================================
+// 사진 썸네일
+// ========================================
+
 function renderThumbs() {
   thumbList.innerHTML = '';
+
   if (!photos.length) {
-    thumbList.innerHTML = '<p class="empty-thumb">아직 추가된 사진이 없어요.</p>';
+    thumbList.innerHTML =
+      '<p class="empty-thumb">아직 추가된 사진이 없어요.</p>';
+
     return;
   }
+
   photos.forEach((photo, index) => {
     const item = document.createElement('div');
+
     item.className = 'thumb';
+
     const img = document.createElement('img');
+
     img.src = photo.src;
     img.alt = `사진 ${index + 1}`;
+
     const remove = document.createElement('button');
+
     remove.type = 'button';
     remove.textContent = '×';
-    remove.setAttribute('aria-label', `${index + 1}번 사진 삭제`);
-    remove.addEventListener('click', () => { photos.splice(index, 1); render(); });
+
+    remove.setAttribute(
+      'aria-label',
+      `${index + 1}번 사진 삭제`
+    );
+
+    remove.addEventListener('click', () => {
+      photos.splice(index, 1);
+      render();
+    });
+
     item.append(img, remove);
+
     thumbList.append(item);
   });
 }
 
+
+// ========================================
+// 사진 드래그 이동
+// ========================================
+
 function enableDrag(card) {
-  let startX = 0, startY = 0, initialLeft = 0, initialTop = 0;
+  let startX = 0;
+  let startY = 0;
+
+  let initialLeft = 0;
+  let initialTop = 0;
+
   card.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
+
     event.preventDefault();
+
     const stageRect = treeStage.getBoundingClientRect();
     const cardRect = card.getBoundingClientRect();
-    startX = event.clientX; startY = event.clientY;
+
+    startX = event.clientX;
+    startY = event.clientY;
+
     initialLeft = cardRect.left - stageRect.left;
     initialTop = cardRect.top - stageRect.top;
+
     card.classList.add('dragging');
+
     card.setPointerCapture(event.pointerId);
+
     const move = (e) => {
-      const left = Math.max(-cardRect.width * .2, Math.min(stageRect.width - cardRect.width * .8, initialLeft + e.clientX - startX));
-      const top = Math.max(0, Math.min(stageRect.height - cardRect.height * .45, initialTop + e.clientY - startY));
-      card.style.left = `${left / stageRect.width * 100}%`;
-      card.style.top = `${top / stageRect.height * 100}%`;
+      const left = Math.max(
+        -cardRect.width * 0.2,
+        Math.min(
+          stageRect.width - cardRect.width * 0.8,
+          initialLeft + e.clientX - startX
+        )
+      );
+
+      const top = Math.max(
+        0,
+        Math.min(
+          stageRect.height - cardRect.height * 0.45,
+          initialTop + e.clientY - startY
+        )
+      );
+
+      card.style.left =
+        `${left / stageRect.width * 100}%`;
+
+      card.style.top =
+        `${top / stageRect.height * 100}%`;
     };
+
     const up = () => {
       card.classList.remove('dragging');
+
       card.removeEventListener('pointermove', move);
       card.removeEventListener('pointerup', up);
       card.removeEventListener('pointercancel', up);
     };
+
     card.addEventListener('pointermove', move);
     card.addEventListener('pointerup', up);
     card.addEventListener('pointercancel', up);
   });
 }
 
-function splitTitle(value) {
-  // Keep the poster title to two balanced lines.
-  const words = value.trim().split(/\s+/).filter(Boolean);
-  if (words.length < 2) return value;
-  if (words.length === 2) return `${words[0]}<br>${words[1]}`;
-  const midpoint = Math.ceil(words.length / 2);
-  return `${words.slice(0, midpoint).join(' ')}<br>${words.slice(midpoint).join(' ')}`;
+
+// ========================================
+// HTML 특수문자 처리
+// ========================================
+
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
 }
 
+
+// ========================================
+// 제목 줄바꿈
+// ========================================
+
+function splitTitle(value) {
+  const words = value.trim().split(/\s+/).filter(Boolean);
+
+  if (words.length < 2) {
+    return escapeHtml(value);
+  }
+
+  if (words.length === 2) {
+    return `${escapeHtml(words[0])}<br>${escapeHtml(words[1])}`;
+  }
+
+  const midpoint = Math.ceil(words.length / 2);
+
+  return `${escapeHtml(words.slice(0, midpoint).join(' '))}<br>${escapeHtml(words.slice(midpoint).join(' '))}`;
+}
+
+
+// ========================================
+// 텍스트 편집
+// ========================================
+
 document.getElementById('titleInput').addEventListener('input', e => {
-  document.getElementById('posterTitle').innerHTML = splitTitle(escapeHtml(e.target.value || 'Christmas Memories'));
+  document.getElementById('posterTitle').innerHTML =
+    splitTitle(e.target.value || 'Christmas Memories');
 });
+
 document.getElementById('subInput').addEventListener('input', e => {
   document.getElementById('posterSub').textContent = e.target.value;
 });
+
 document.getElementById('dateInput').addEventListener('input', e => {
   document.getElementById('posterDate').textContent = e.target.value;
 });
-function escapeHtml(value) { return value.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+
+// ========================================
+// 배경 테마 변경
+// ========================================
 
 document.querySelectorAll('.theme-dot').forEach(button => {
   button.addEventListener('click', () => {
     activeTheme = button.dataset.theme;
+
     poster.className = `poster theme-${activeTheme}`;
-    document.querySelectorAll('.theme-dot').forEach(dot => dot.classList.toggle('active', dot === button));
+
+    document.querySelectorAll('.theme-dot').forEach(dot => {
+      dot.classList.toggle('active', dot === button);
+    });
   });
 });
 
-document.getElementById('resetButton').addEventListener('click', () => {
-  if (!confirm('추가한 사진과 문구를 모두 초기화할까요?')) return;
-  photos = [];
-  document.getElementById('titleInput').value = 'Christmas Memories';
-  document.getElementById('subInput').value = 'little moments, big memories';
-  document.getElementById('dateInput').value = 'DECEMBER · 2026';
-  document.getElementById('posterTitle').innerHTML = 'Christmas<br>Memories';
-  document.getElementById('posterSub').textContent = 'little moments, big memories';
-  document.getElementById('posterDate').textContent = 'DECEMBER · 2026';
-  render();
-});
 
-document.getElementById('saveButton').addEventListener('click', async () => {
-  const button = document.getElementById('saveButton');
-  const original = button.innerHTML;
-  button.textContent = '이미지 만드는 중…';
+// ========================================
+// 초기화
+// 초기화 버튼이 HTML에 있을 때만 실행
+// ========================================
+
+const resetButton = document.getElementById('resetButton');
+
+if (resetButton) {
+  resetButton.addEventListener('click', () => {
+    if (!confirm('추가한 사진과 문구를 모두 초기화할까요?')) {
+      return;
+    }
+
+    photos = [];
+
+    document.getElementById('titleInput').value =
+      'Christmas Memories';
+
+    document.getElementById('subInput').value =
+      'little moments, big memories';
+
+    document.getElementById('dateInput').value =
+      'DECEMBER · 2026';
+
+    document.getElementById('posterTitle').innerHTML =
+      'Christmas<br>Memories';
+
+    document.getElementById('posterSub').textContent =
+      'little moments, big memories';
+
+    document.getElementById('posterDate').textContent =
+      'DECEMBER · 2026';
+
+    activeTheme = 'blue';
+    poster.className = 'poster theme-blue';
+
+    document.querySelectorAll('.theme-dot').forEach(dot => {
+      dot.classList.toggle(
+        'active',
+        dot.dataset.theme === 'blue'
+      );
+    });
+
+    render();
+  });
+}
+
+
+// ========================================
+// 이미지 로딩 대기
+// ========================================
+
+async function waitForImages(container) {
+  const images = [...container.querySelectorAll('img')];
+
+  await Promise.all(
+    images.map(async img => {
+      if (img.complete && img.naturalWidth > 0) {
+        return;
+      }
+
+      try {
+        await img.decode();
+      } catch (error) {
+        if (!img.complete || img.naturalWidth === 0) {
+          throw new Error('일부 사진을 불러오지 못했어요.');
+        }
+      }
+    })
+  );
+}
+
+
+// ========================================
+// 사진 크롭 및 저장용 데이터 생성
+// ========================================
+
+function createCroppedPhotoData(img, targetRatio = 1) {
+  if (!img.complete || !img.naturalWidth || !img.naturalHeight) {
+    throw new Error('사진을 불러오지 못했어요. 다시 시도해주세요.');
+  }
+
+  const sourceWidth = img.naturalWidth;
+  const sourceHeight = img.naturalHeight;
+  const sourceRatio = sourceWidth / sourceHeight;
+
+  let sx = 0;
+  let sy = 0;
+  let sw = sourceWidth;
+  let sh = sourceHeight;
+
+  // object-fit: cover와 동일한 중앙 크롭
+  if (sourceRatio > targetRatio) {
+    sw = sourceHeight * targetRatio;
+    sx = (sourceWidth - sw) / 2;
+  } else if (sourceRatio < targetRatio) {
+    sh = sourceWidth / targetRatio;
+    sy = (sourceHeight - sh) / 2;
+  }
+
+  const outputWidth = 1200;
+  const outputHeight = Math.round(outputWidth / targetRatio);
+
+  const cropCanvas = document.createElement('canvas');
+
+  cropCanvas.width = outputWidth;
+  cropCanvas.height = outputHeight;
+
+  const context = cropCanvas.getContext('2d');
+
+  if (!context) {
+    throw new Error('사진 저장용 캔버스를 만들지 못했어요.');
+  }
+
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = 'high';
+
+  context.drawImage(
+    img,
+    sx, sy, sw, sh,
+    0, 0, outputWidth, outputHeight
+  );
+
+  return cropCanvas.toDataURL('image/png');
+}
+
+
+// ========================================
+// 포스터 PNG 저장
+// ========================================
+
+const saveButton = document.getElementById('saveButton');
+
+saveButton.addEventListener('click', async () => {
+  const original = saveButton.innerHTML;
+
+  saveButton.textContent = '이미지 만드는 중…';
+  saveButton.disabled = true;
+
   try {
-    if (!window.html2canvas) throw new Error('저장 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인해주세요.');
-    const canvas = await html2canvas(poster, { scale: 2, useCORS: true, backgroundColor: null, logging: false });
+    if (!window.html2canvas) {
+      throw new Error(
+        '저장 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인해주세요.'
+      );
+    }
+
+    await waitForImages(poster);
+
+    if (document.fonts) {
+      await document.fonts.ready;
+    }
+
+    await new Promise(resolve => requestAnimationFrame(() => {
+      requestAnimationFrame(resolve);
+    }));
+
+    const posterWidth = poster.offsetWidth;
+    const posterHeight = poster.offsetHeight;
+
+    // 사진 프레임 비율에 맞춰 미리 크롭
+    const photoData = [
+      ...poster.querySelectorAll('.photo-image')
+    ].map(frame => {
+      const img = frame.querySelector('img');
+
+      const width = frame.clientWidth;
+      const height = frame.clientHeight;
+
+      const ratio = height ? width / height : 1;
+
+      return {
+        index: frame.dataset.index,
+        src: createCroppedPhotoData(img, ratio)
+      };
+    });
+
+    const canvas = await html2canvas(poster, {
+      scale: 3,
+      width: posterWidth,
+      height: posterHeight,
+      windowWidth: window.innerWidth,
+      windowHeight: window.innerHeight,
+      useCORS: true,
+      backgroundColor: null,
+      logging: false,
+
+      onclone: (clonedDoc) => {
+        const clonedPoster =
+          clonedDoc.getElementById('poster');
+
+        if (clonedPoster) {
+          clonedPoster.style.width = `${posterWidth}px`;
+          clonedPoster.style.height = `${posterHeight}px`;
+        }
+
+        // 미리 크롭한 사진으로 교체
+        photoData.forEach(photo => {
+          const clonedFrame = clonedDoc.querySelector(
+            `.photo-image[data-index="${photo.index}"]`
+          );
+
+          if (!clonedFrame) return;
+
+          const clonedImg = clonedFrame.querySelector('img');
+
+          if (!clonedImg) return;
+
+          clonedImg.src = photo.src;
+
+          clonedImg.style.position = 'absolute';
+          clonedImg.style.inset = '0';
+          clonedImg.style.display = 'block';
+
+          clonedImg.style.width = '100%';
+          clonedImg.style.height = '100%';
+
+          clonedImg.style.maxWidth = 'none';
+
+          clonedImg.style.objectFit = 'fill';
+          clonedImg.style.objectPosition = 'center';
+
+          clonedImg.style.margin = '0';
+          clonedImg.style.padding = '0';
+        });
+
+        clonedDoc.querySelectorAll('.photo-card.dragging')
+          .forEach(card => {
+            card.classList.remove('dragging');
+          });
+      }
+    });
+
     const link = document.createElement('a');
+
     link.download = 'our-christmas-memories.png';
     link.href = canvas.toDataURL('image/png');
+
     link.click();
+
   } catch (error) {
+    console.error('PNG 저장 오류:', error);
+
     alert(error.message || '이미지 저장에 실패했어요.');
+
   } finally {
-    button.innerHTML = original;
+    saveButton.innerHTML = original;
+    saveButton.disabled = false;
   }
 });
+
+
+// ========================================
+// 최초 실행
+// ========================================
 
 render();
