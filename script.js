@@ -460,6 +460,7 @@ const closeSaveModal = document.getElementById('closeSaveModal');
 const downloadImageButton = document.getElementById('downloadImageButton');
 const shareImageButton = document.getElementById('shareImageButton');
 const saveHelp = document.getElementById('saveHelp');
+const iosPosterPreview = document.getElementById('iosPosterPreview');
 
 let currentImageBlob = null;
 let currentImageUrl = null;
@@ -470,9 +471,38 @@ function isIOSDevice() {
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
-// Android 모바일 브라우저 판별 (갤럭시 포함)
-function isAndroidDevice() {
-  return /Android/i.test(navigator.userAgent);
+// 아이폰 전용: 캔버스 변환 없이 포스터 DOM을 팝업에 표시
+function openIOSCaptureModal() {
+  if (!iosPosterPreview) {
+    throw new Error('아이폰 저장 미리보기 영역을 찾지 못했어요. 페이지를 새로고침한 뒤 다시 시도해주세요.');
+  }
+
+  const clonedPoster = poster.cloneNode(true);
+
+  // 복제본에서는 드래그 상태를 제거하고 원본 포스터의 표시 크기를 유지
+  clonedPoster.id = 'iosPosterClone';
+  clonedPoster.querySelectorAll('.photo-card.dragging').forEach(card => {
+    card.classList.remove('dragging');
+  });
+
+  clonedPoster.style.width = '100%';
+  clonedPoster.style.maxWidth = 'none';
+  clonedPoster.style.margin = '0';
+  clonedPoster.style.transform = 'none';
+
+  iosPosterPreview.replaceChildren(clonedPoster);
+  iosPosterPreview.hidden = false;
+  savePreview.hidden = true;
+
+  downloadImageButton.hidden = true;
+  shareImageButton.hidden = true;
+
+  saveHelp.textContent =
+    '화면에 표시된 포스터를 스크린샷으로 촬영한 뒤, 사진 앱에서 포스터 부분만 잘라 저장해주세요.';
+
+  saveModal.classList.add('ios-capture-mode');
+  saveModal.hidden = false;
+  document.body.classList.add('save-modal-open');
 }
 
 // 저장 미리보기 열기
@@ -485,7 +515,14 @@ function openSaveModal(blob) {
   currentImageUrl = URL.createObjectURL(blob);
 
   savePreview.src = currentImageUrl;
+  savePreview.hidden = false;
 
+  if (iosPosterPreview) {
+    iosPosterPreview.hidden = true;
+    iosPosterPreview.replaceChildren();
+  }
+
+  saveModal.classList.remove('ios-capture-mode');
   saveModal.hidden = false;
 
   document.body.classList.add('save-modal-open');
@@ -514,6 +551,14 @@ function closeModal() {
   document.body.classList.remove('save-modal-open');
 
   savePreview.removeAttribute('src');
+  savePreview.hidden = false;
+
+  if (iosPosterPreview) {
+    iosPosterPreview.hidden = true;
+    iosPosterPreview.replaceChildren();
+  }
+
+  saveModal.classList.remove('ios-capture-mode');
 
   if (currentImageUrl) {
     URL.revokeObjectURL(currentImageUrl);
@@ -549,10 +594,6 @@ saveButton.addEventListener('click', async () => {
   saveButton.disabled = true;
 
   try {
-    if (!window.html2canvas) {
-      throw new Error('이미지 저장 라이브러리를 불러오지 못했어요.');
-    }
-
     // 이미지 로딩 대기
     await waitForImages(poster);
 
@@ -566,27 +607,27 @@ saveButton.addEventListener('click', async () => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     });
 
+    // 아이폰은 html2canvas / canvas.toBlob을 사용하지 않고 DOM 미리보기를 표시
+    if (isIOSDevice()) {
+      openIOSCaptureModal();
+      return;
+    }
+
+    if (!window.html2canvas) {
+      throw new Error('이미지 저장 라이브러리를 불러오지 못했어요.');
+    }
+
     const posterWidth = poster.offsetWidth;
     const posterHeight = poster.offsetHeight;
 
-    // 각 사진을 현재 화면에서 보이는 비율 그대로 미리 크롭한다.
-    // html2canvas의 object-fit: cover 처리 차이로 사진이 늘어나거나
-    // 다른 위치로 잘려 보이는 현상을 방지한다.
+    // 사진 프레임 크기 기록
     const photoFrames = [
       ...poster.querySelectorAll('.photo-image')
-    ].map(frame => {
-      const img = frame.querySelector('img');
-      const width = frame.clientWidth;
-      const height = frame.clientHeight;
-      const ratio = height ? width / height : 1;
-
-      return {
-        index: frame.dataset.index,
-        width,
-        height,
-        src: createCroppedPhotoData(img, ratio)
-      };
-    });
+    ].map(frame => ({
+      index: frame.dataset.index,
+      width: frame.offsetWidth,
+      height: frame.offsetHeight
+    }));
 
     // 포스터 캡처
     const canvas = await html2canvas(poster, {
@@ -610,9 +651,7 @@ saveButton.addEventListener('click', async () => {
           clonedPoster.style.height = `${posterHeight}px`;
         }
 
-        // 미리 크롭한 사진을 복제된 포스터에 적용한다.
-        // 캡처 과정에서 브라우저가 object-fit을 다시 계산하지 않도록
-        // 이미지 자체를 프레임 비율에 맞춰 넣는다.
+        // 사진 프레임 크기 유지
         photoFrames.forEach(frame => {
           const clonedFrame = clonedDoc.querySelector(
             `.photo-image[data-index="${frame.index}"]`
@@ -620,47 +659,27 @@ saveButton.addEventListener('click', async () => {
 
           if (!clonedFrame) return;
 
+          clonedFrame.style.width = `${frame.width}px`;
+          clonedFrame.style.height = `${frame.height}px`;
+          clonedFrame.style.aspectRatio = 'auto';
+          clonedFrame.style.padding = '0';
+          clonedFrame.style.position = 'relative';
+          clonedFrame.style.overflow = 'hidden';
+          clonedFrame.style.boxSizing = 'border-box';
+
           const clonedImg = clonedFrame.querySelector('img');
-          if (!clonedImg) return;
 
-          clonedImg.src = frame.src;
-          clonedImg.style.position = 'absolute';
-          clonedImg.style.inset = '0';
-          clonedImg.style.display = 'block';
-          clonedImg.style.width = '100%';
-          clonedImg.style.height = '100%';
-          clonedImg.style.maxWidth = 'none';
-          clonedImg.style.objectFit = 'fill';
-          clonedImg.style.objectPosition = 'center';
-          clonedImg.style.margin = '0';
-          clonedImg.style.padding = '0';
-
-          // Android Chrome 전용 보정.
-          // 캡처용 복제 DOM에서 프레임의 실제 크기를 고정해
-          // 모바일 브라우저의 aspect-ratio 재계산으로 인한 늘어짐을 방지한다.
-          if (isAndroidDevice()) {
-            clonedFrame.style.position = 'relative';
-            clonedFrame.style.display = 'block';
-            clonedFrame.style.width = `${frame.width}px`;
-            clonedFrame.style.height = `${frame.height}px`;
-            clonedFrame.style.minWidth = '0';
-            clonedFrame.style.minHeight = '0';
-            clonedFrame.style.maxWidth = 'none';
-            clonedFrame.style.aspectRatio = 'auto';
-            clonedFrame.style.padding = '0';
-            clonedFrame.style.overflow = 'hidden';
-            clonedFrame.style.boxSizing = 'border-box';
-
+          if (clonedImg) {
             clonedImg.style.position = 'absolute';
             clonedImg.style.top = '0';
             clonedImg.style.left = '0';
-            clonedImg.style.right = 'auto';
-            clonedImg.style.bottom = 'auto';
-            clonedImg.style.inset = 'auto';
             clonedImg.style.width = '100%';
             clonedImg.style.height = '100%';
             clonedImg.style.maxWidth = 'none';
-            clonedImg.style.objectFit = 'fill';
+            clonedImg.style.objectFit = 'cover';
+            clonedImg.style.objectPosition = 'center center';
+            clonedImg.style.margin = '0';
+            clonedImg.style.padding = '0';
           }
         });
 

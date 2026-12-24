@@ -78,6 +78,31 @@
             -webkit-user-select: auto;
         }
 
+        .ios-poster-preview[hidden] {
+            display: none !important;
+        }
+
+        .ios-poster-preview {
+            width: 100%;
+            line-height: normal;
+        }
+
+        .ios-poster-preview .poster {
+            width: 100%;
+            max-width: none;
+            margin: 0;
+            box-shadow: none;
+            -webkit-transform: none;
+        }
+
+        .save-modal.ios-capture-mode .save-preview {
+            display: none;
+        }
+
+        .save-modal.ios-capture-mode .save-modal-actions {
+            grid-template-columns: 1fr;
+        }
+
         .save-modal-actions {
             display: grid;
             gap: 9px;
@@ -375,6 +400,8 @@
                 <img class="save-preview"
                      id="savePreview"
                      alt="완성된 크리스마스 포스터 미리보기">
+
+                <div id="iosPosterPreview" class="ios-poster-preview" hidden></div>
             </div>
 
 
