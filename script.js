@@ -9,8 +9,11 @@ const poster = document.getElementById('poster');
 let photos = [];
 let activeTheme = 'blue';
 
+// ========================================
 // 사진 슬롯 위치
 // [가로 중심 위치, 세로 위치, 사진 너비]
+// ========================================
+
 const slots = [
   [50, 0, 21],
   [40, 17, 20],
@@ -32,7 +35,6 @@ const slots = [
 const rotations = [
   -3, 3, -3, -4, 2, 4, 3, -2, 2, -3, -4, 2, -2, 3, -3
 ];
-
 
 // ========================================
 // 사진 추가
@@ -91,7 +93,6 @@ photoInput.addEventListener('change', async (event) => {
   }
 });
 
-
 // ========================================
 // 트리 렌더링
 // ========================================
@@ -145,7 +146,6 @@ function render() {
   renderThumbs();
 }
 
-
 // ========================================
 // 사진 썸네일
 // ========================================
@@ -190,7 +190,6 @@ function renderThumbs() {
     thumbList.append(item);
   });
 }
-
 
 // ========================================
 // 사진 드래그 이동
@@ -259,7 +258,6 @@ function enableDrag(card) {
   });
 }
 
-
 // ========================================
 // HTML 특수문자 처리
 // ========================================
@@ -273,7 +271,6 @@ function escapeHtml(value) {
     "'": '&#39;'
   }[c]));
 }
-
 
 // ========================================
 // 제목 줄바꿈
@@ -295,7 +292,6 @@ function splitTitle(value) {
   return `${escapeHtml(words.slice(0, midpoint).join(' '))}<br>${escapeHtml(words.slice(midpoint).join(' '))}`;
 }
 
-
 // ========================================
 // 텍스트 편집
 // ========================================
@@ -313,7 +309,6 @@ document.getElementById('dateInput').addEventListener('input', e => {
   document.getElementById('posterDate').textContent = e.target.value;
 });
 
-
 // ========================================
 // 배경 테마 변경
 // ========================================
@@ -329,7 +324,6 @@ document.querySelectorAll('.theme-dot').forEach(button => {
     });
   });
 });
-
 
 // ========================================
 // 초기화
@@ -378,7 +372,6 @@ if (resetButton) {
   });
 }
 
-
 // ========================================
 // 이미지 로딩 대기
 // ========================================
@@ -402,7 +395,6 @@ async function waitForImages(container) {
     })
   );
 }
-
 
 // ========================================
 // 사진 크롭 및 저장용 데이터 생성
@@ -457,8 +449,6 @@ function createCroppedPhotoData(img, targetRatio = 1) {
   return cropCanvas.toDataURL('image/png');
 }
 
-
-
 // ========================================
 // 포스터 이미지 생성 및 저장
 // ========================================
@@ -474,11 +464,13 @@ const saveHelp = document.getElementById('saveHelp');
 let currentImageBlob = null;
 let currentImageUrl = null;
 
+// 아이폰 및 아이패드 판별
 function isIOSDevice() {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
+// 저장 미리보기 열기
 function openSaveModal(blob) {
   if (currentImageUrl) {
     URL.revokeObjectURL(currentImageUrl);
@@ -486,8 +478,11 @@ function openSaveModal(blob) {
 
   currentImageBlob = blob;
   currentImageUrl = URL.createObjectURL(blob);
+
   savePreview.src = currentImageUrl;
+
   saveModal.hidden = false;
+
   document.body.classList.add('save-modal-open');
 
   const isIOS = isIOSDevice();
@@ -495,18 +490,24 @@ function openSaveModal(blob) {
   if (isIOS) {
     shareImageButton.hidden = false;
     downloadImageButton.hidden = true;
+
     saveHelp.textContent =
       '아래 공유 버튼을 눌러 ‘이미지 저장’을 선택해주세요. 공유가 지원되지 않으면 이미지를 길게 눌러 저장할 수 있어요.';
   } else {
     shareImageButton.hidden = true;
     downloadImageButton.hidden = false;
-    saveHelp.textContent = '아래 버튼을 눌러 PNG 이미지를 기기에 저장해주세요.';
+
+    saveHelp.textContent =
+      '아래 버튼을 눌러 PNG 이미지를 기기에 저장해주세요.';
   }
 }
 
+// 저장 미리보기 닫기
 function closeModal() {
   saveModal.hidden = true;
+
   document.body.classList.remove('save-modal-open');
+
   savePreview.removeAttribute('src');
 
   if (currentImageUrl) {
@@ -517,19 +518,28 @@ function closeModal() {
   currentImageBlob = null;
 }
 
+// PC 및 Android PNG 다운로드
 function downloadCurrentImage() {
   if (!currentImageBlob || !currentImageUrl) return;
 
   const link = document.createElement('a');
+
   link.href = currentImageUrl;
   link.download = 'our-christmas-memories.png';
+
   document.body.appendChild(link);
+
   link.click();
   link.remove();
 }
 
+// ========================================
+// 저장 버튼
+// ========================================
+
 saveButton.addEventListener('click', async () => {
   const original = saveButton.innerHTML;
+
   saveButton.textContent = '이미지 만드는 중…';
   saveButton.disabled = true;
 
@@ -538,12 +548,15 @@ saveButton.addEventListener('click', async () => {
       throw new Error('이미지 저장 라이브러리를 불러오지 못했어요.');
     }
 
+    // 이미지 로딩 대기
     await waitForImages(poster);
 
+    // 폰트 로딩 대기
     if (document.fonts) {
       await document.fonts.ready;
     }
 
+    // 화면 렌더링 대기
     await new Promise(resolve => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     });
@@ -551,6 +564,7 @@ saveButton.addEventListener('click', async () => {
     const posterWidth = poster.offsetWidth;
     const posterHeight = poster.offsetHeight;
 
+    // 사진 프레임 크기 기록
     const photoFrames = [
       ...poster.querySelectorAll('.photo-image')
     ].map(frame => ({
@@ -559,11 +573,17 @@ saveButton.addEventListener('click', async () => {
       height: frame.offsetHeight
     }));
 
+    // 포스터 캡처
     const canvas = await html2canvas(poster, {
-      scale: 3,
+      // 아이폰은 메모리 부담을 줄이기 위해 배율 2 적용
+      scale: isIOSDevice() ? 2 : 3,
+
       width: posterWidth,
       height: posterHeight,
+
       useCORS: true,
+      allowTaint: false,
+
       backgroundColor: null,
       logging: false,
 
@@ -575,6 +595,7 @@ saveButton.addEventListener('click', async () => {
           clonedPoster.style.height = `${posterHeight}px`;
         }
 
+        // 사진 프레임 크기 유지
         photoFrames.forEach(frame => {
           const clonedFrame = clonedDoc.querySelector(
             `.photo-image[data-index="${frame.index}"]`
@@ -606,31 +627,68 @@ saveButton.addEventListener('click', async () => {
           }
         });
 
+        // 드래그 중인 클래스 제거
         clonedDoc.querySelectorAll('.photo-card.dragging')
           .forEach(card => card.classList.remove('dragging'));
       }
     });
 
-    const blob = await new Promise(resolve => {
-      canvas.toBlob(resolve, 'image/png');
-    });
+    // ========================================
+    // Canvas → PNG Blob 변환
+    // ========================================
+
+    let blob;
+
+    try {
+      blob = await new Promise((resolve, reject) => {
+        try {
+          canvas.toBlob(result => {
+            if (!result) {
+              reject(new Error('PNG 변환에 실패했어요.'));
+              return;
+            }
+
+            resolve(result);
+          }, 'image/png');
+
+        } catch (error) {
+          reject(error);
+        }
+      });
+
+    } catch (error) {
+      console.error('캔버스 PNG 변환 실패:', error);
+
+      throw new Error(`이미지 변환 오류: ${error.message}`);
+    }
 
     if (!blob) {
       throw new Error('이미지 변환에 실패했어요. 다시 시도해주세요.');
     }
 
+    // 저장 미리보기 열기
     openSaveModal(blob);
 
   } catch (error) {
     console.error('PNG 생성 오류:', error);
+
     alert(error.message || '이미지 생성에 실패했어요.');
+
   } finally {
     saveButton.innerHTML = original;
     saveButton.disabled = false;
   }
 });
 
+// ========================================
+// PC 및 Android 다운로드 버튼
+// ========================================
+
 downloadImageButton.addEventListener('click', downloadCurrentImage);
+
+// ========================================
+// 아이폰 이미지 공유
+// ========================================
 
 shareImageButton.addEventListener('click', async () => {
   if (!currentImageBlob) return;
@@ -651,23 +709,32 @@ shareImageButton.addEventListener('click', async () => {
         title: 'Our Christmas Archive',
         text: 'My Christmas Memories'
       });
+
     } else {
       saveHelp.textContent =
         '이 브라우저에서는 이미지 공유를 지원하지 않아요. 미리보기 이미지를 길게 눌러 사진 앱에 저장해주세요.';
     }
+
   } catch (error) {
     if (error.name !== 'AbortError') {
       console.error('이미지 공유 오류:', error);
+
       saveHelp.textContent =
         '공유 창을 열지 못했어요. 미리보기 이미지를 길게 눌러 사진 앱에 저장해주세요.';
     }
   }
 });
 
+// ========================================
+// 저장 팝업 닫기
+// ========================================
+
 closeSaveModal.addEventListener('click', closeModal);
 
 saveModal.addEventListener('click', event => {
-  if (event.target === saveModal) closeModal();
+  if (event.target === saveModal) {
+    closeModal();
+  }
 });
 
 document.addEventListener('keydown', event => {
@@ -675,7 +742,6 @@ document.addEventListener('keydown', event => {
     closeModal();
   }
 });
-
 
 // ========================================
 // 최초 실행
