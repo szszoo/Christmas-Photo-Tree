@@ -470,6 +470,11 @@ function isIOSDevice() {
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
+// Android 모바일 브라우저 판별 (갤럭시 포함)
+function isAndroidDevice() {
+  return /Android/i.test(navigator.userAgent);
+}
+
 // 저장 미리보기 열기
 function openSaveModal(blob) {
   if (currentImageUrl) {
@@ -577,6 +582,8 @@ saveButton.addEventListener('click', async () => {
 
       return {
         index: frame.dataset.index,
+        width,
+        height,
         src: createCroppedPhotoData(img, ratio)
       };
     });
@@ -627,6 +634,34 @@ saveButton.addEventListener('click', async () => {
           clonedImg.style.objectPosition = 'center';
           clonedImg.style.margin = '0';
           clonedImg.style.padding = '0';
+
+          // Android Chrome 전용 보정.
+          // 캡처용 복제 DOM에서 프레임의 실제 크기를 고정해
+          // 모바일 브라우저의 aspect-ratio 재계산으로 인한 늘어짐을 방지한다.
+          if (isAndroidDevice()) {
+            clonedFrame.style.position = 'relative';
+            clonedFrame.style.display = 'block';
+            clonedFrame.style.width = `${frame.width}px`;
+            clonedFrame.style.height = `${frame.height}px`;
+            clonedFrame.style.minWidth = '0';
+            clonedFrame.style.minHeight = '0';
+            clonedFrame.style.maxWidth = 'none';
+            clonedFrame.style.aspectRatio = 'auto';
+            clonedFrame.style.padding = '0';
+            clonedFrame.style.overflow = 'hidden';
+            clonedFrame.style.boxSizing = 'border-box';
+
+            clonedImg.style.position = 'absolute';
+            clonedImg.style.top = '0';
+            clonedImg.style.left = '0';
+            clonedImg.style.right = 'auto';
+            clonedImg.style.bottom = 'auto';
+            clonedImg.style.inset = 'auto';
+            clonedImg.style.width = '100%';
+            clonedImg.style.height = '100%';
+            clonedImg.style.maxWidth = 'none';
+            clonedImg.style.objectFit = 'fill';
+          }
         });
 
         // 드래그 중인 클래스 제거
