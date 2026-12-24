@@ -464,6 +464,7 @@ function createCroppedPhotoData(img, targetRatio = 1) {
 const saveButton = document.getElementById('saveButton');
 const saveModal = document.getElementById('saveModal');
 const savePreview = document.getElementById('savePreview');
+const iosPosterPreview = document.getElementById('iosPosterPreview');
 const closeSaveModal = document.getElementById('closeSaveModal');
 const downloadImageButton = document.getElementById('downloadImageButton');
 const shareImageButton = document.getElementById('shareImageButton');
@@ -567,8 +568,41 @@ function openSaveModal(blob) {
   }
 }
 
+function openIOSCaptureModal() {
+  // 이전 미리보기와 URL을 정리합니다.
+  if (currentImageUrl) {
+    URL.revokeObjectURL(currentImageUrl);
+    currentImageUrl = null;
+  }
+
+  currentImageBlob = null;
+  savePreview.removeAttribute('src');
+  savePreview.hidden = true;
+  iosPosterPreview.hidden = false;
+  iosPosterPreview.innerHTML = '';
+
+  // 현재 편집된 포스터 DOM을 그대로 복제하므로 사진 위치와 테마를 유지합니다.
+  const posterClone = poster.cloneNode(true);
+  posterClone.id = 'iosPosterClone';
+  posterClone.querySelectorAll('.photo-card.dragging').forEach(card => {
+    card.classList.remove('dragging');
+  });
+  iosPosterPreview.appendChild(posterClone);
+
+  saveModal.classList.add('ios-capture-mode');
+  saveModal.hidden = false;
+  document.body.classList.add('save-modal-open');
+
+  saveHelp.textContent =
+    '포스터가 크게 보이도록 표시했어요. 아이폰 스크린샷을 찍은 뒤 사진 앱에서 포스터 영역만 잘라 저장해주세요.';
+}
+
 function closeModal() {
   saveModal.hidden = true;
+  saveModal.classList.remove('ios-capture-mode');
+  iosPosterPreview.innerHTML = '';
+  iosPosterPreview.hidden = true;
+  savePreview.hidden = false;
   document.body.classList.remove('save-modal-open');
   savePreview.removeAttribute('src');
 
@@ -604,6 +638,24 @@ saveButton.addEventListener('click', async () => {
   let saveStage = '준비';
 
   try {
+    // iPhone Safari에서는 html2canvas 결과의 PNG 변환 과정에서
+    // SecurityError가 발생하므로, 실제 포스터 화면을 그대로 보여줍니다.
+    if (isIOSDevice()) {
+      saveStage = '포스터 준비';
+      await waitForImages(poster);
+
+      if (document.fonts) {
+        await document.fonts.ready;
+      }
+
+      await new Promise(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      });
+
+      openIOSCaptureModal();
+      return;
+    }
+
     if (!window.html2canvas) {
       throw new Error('이미지 저장 라이브러리를 불러오지 못했어요.');
     }
