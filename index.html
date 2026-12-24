@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="ko">
 <head>
@@ -79,6 +78,28 @@
             -webkit-user-select: auto;
         }
 
+        /* iPhone에서는 비어 있는 PNG 이미지 요소가 alt 문구를 표시하지 않도록 숨김 */
+        .save-preview[hidden] {
+            display: none !important;
+        }
+
+        /* 실제 포스터 복제본은 기존 미리보기 영역 안에 표시 */
+        .ios-poster-preview[hidden] {
+            display: none !important;
+        }
+
+        .ios-poster-preview {
+            width: 100%;
+            line-height: normal;
+        }
+
+        .ios-poster-preview .poster {
+            width: 100%;
+            max-width: 420px;
+            margin: 0 auto;
+            transform: none;
+        }
+
         .save-modal-actions {
             display: grid;
             gap: 9px;
@@ -97,10 +118,10 @@
             cursor: pointer;
         }
 
-        .save-modal-action.secondary {
-            background: #e7edf3;
-            color: #26394b;
-        }
+            .save-modal-action.secondary {
+                background: #e7edf3;
+                color: #26394b;
+            }
 
         .save-modal-close {
             position: absolute;
@@ -119,87 +140,6 @@
 
         body.save-modal-open {
             overflow: hidden;
-        }
-
-        /* iPhone: PNG 변환 대신 실제 포스터 DOM을 보여주고 화면 캡처로 저장 */
-        .ios-poster-preview[hidden] {
-            display: none !important;
-        }
-
-        .ios-poster-preview {
-            width: 100%;
-            line-height: normal;
-        }
-
-        .ios-poster-preview .poster {
-            width: 100%;
-            max-width: 420px;
-            margin: 0 auto;
-            -webkit-transform: none;
-            transform: none;
-        }
-
-        /* iPhone 캡처 화면 */
-        .save-modal.ios-capture-mode {
-            padding: 0;
-            background: rgba(10, 20, 32, .96);
-        }
-
-        .save-modal.ios-capture-mode .save-modal-panel {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-            height: 100dvh;
-            max-height: 100dvh;
-            padding: 16px;
-            overflow: hidden;
-            border-radius: 0;
-            background: transparent;
-            box-shadow: none;
-        }
-
-        .save-modal.ios-capture-mode .save-modal-title,
-        .save-modal.ios-capture-mode .save-modal-help {
-            display: none;
-        }
-
-        .save-modal.ios-capture-mode .save-preview {
-            display: none !important;
-        }
-
-        .save-modal.ios-capture-mode .save-preview-wrap {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-            max-height: 100%;
-            margin: 0;
-            overflow: visible;
-            background: transparent;
-        }
-
-        .save-modal.ios-capture-mode .ios-poster-preview {
-            width: 100%;
-        }
-
-        .save-modal.ios-capture-mode .ios-poster-preview .poster {
-            width: min(100%, calc((100dvh - 32px) * 736 / 981));
-            max-width: none;
-            max-height: calc(100dvh - 32px);
-            aspect-ratio: 736 / 981;
-            box-shadow: 0 12px 40px rgba(0, 0, 0, .28);
-        }
-
-        .save-modal.ios-capture-mode .save-modal-actions {
-            display: none;
-        }
-
-        .save-modal.ios-capture-mode .save-modal-close {
-            z-index: 5;
-            top: max(12px, env(safe-area-inset-top));
-            right: 12px;
-            background: rgba(255, 255, 255, .88);
         }
 
         @media (max-width: 480px) {
@@ -227,6 +167,7 @@
             <span class="top-note">A YEAR FULL OF MOMENTS</span>
         </header>
 
+
         <section class="intro" id="top">
             <p class="eyebrow">A COLLECTION OF US · 2026</p>
 
@@ -240,6 +181,7 @@
                 하나의 트리로 만들어보세요.
             </p>
         </section>
+
 
         <section class="workspace" aria-label="크리스마스 포토 트리 편집기">
 
@@ -277,7 +219,9 @@
                     <p class="empty-thumb">아직 추가된 사진이 없어요.</p>
                 </div>
 
+
                 <div class="panel-divider"></div>
+
 
                 <div class="panel-heading">
                     <span>02 / POSTER TEXT</span>
@@ -292,6 +236,7 @@
                        maxlength="28"
                        value="Christmas Memories" />
 
+
                 <label class="field-label" for="subInput">
                     서브 문구
                 </label>
@@ -300,6 +245,7 @@
                        id="subInput"
                        maxlength="42"
                        value="little moments, big memories" />
+
 
                 <label class="field-label" for="dateInput">
                     날짜
@@ -310,7 +256,9 @@
                        maxlength="18"
                        value="DECEMBER · 2026" />
 
+
                 <div class="panel-divider"></div>
+
 
                 <div class="panel-heading">
                     <span>03 / COLOR MOOD</span>
@@ -319,7 +267,6 @@
                 <div class="theme-picker"
                      role="group"
                      aria-label="배경 색상 선택">
-
                     <button class="theme-dot active"
                             data-theme="blue"
                             aria-label="네이비"
@@ -336,11 +283,14 @@
                             title="Pine Green"></button>
                 </div>
 
+
                 <button class="save-button" id="saveButton">
                     포스터 이미지 저장 <span>↓</span>
                 </button>
 
             </aside>
+
+
 
             <div class="preview-area">
 
@@ -348,6 +298,7 @@
                     <span>YOUR CHRISTMAS POSTER</span>
                     <span>✦︎ DRAG PHOTOS TO MOVE</span>
                 </div>
+
 
                 <article class="poster theme-blue" id="poster">
 
@@ -367,9 +318,11 @@
                     <div class="sparkle s5">✳︎</div>
                     <div class="sparkle s6">✧︎</div>
 
+
                     <div class="tree-stage"
                          id="treeStage"
                          aria-label="사진 트리"></div>
+
 
                     <div class="poster-caption">
 
@@ -392,6 +345,7 @@
 
                     </div>
 
+
                     <div class="poster-footnote">@hee_archive_</div>
 
                 </article>
@@ -400,6 +354,7 @@
 
         </section>
 
+
         <footer>
             MADE FOR THE MEMORIES THAT MATTER.
             <span>✳︎</span>
@@ -407,7 +362,12 @@
 
     </main>
 
-    <!-- 저장 결과 미리보기 팝업 -->
+
+
+    <!-- ========================================
+         저장 결과 미리보기 팝업
+    ======================================== -->
+
     <div class="save-modal" id="saveModal" hidden>
 
         <section class="save-modal-panel"
@@ -422,15 +382,18 @@
                 ×
             </button>
 
+
             <h2 class="save-modal-title" id="saveModalTitle">
                 Your Christmas Memories
             </h2>
+
 
             <p class="save-modal-help" id="saveHelp">
                 완성된 포스터를 확인한 뒤 저장해주세요.
             </p>
 
-            <div class="save-preview-wrap" id="savePreviewWrap">
+
+            <div class="save-preview-wrap">
                 <img class="save-preview"
                      id="savePreview"
                      alt=""
@@ -438,6 +401,7 @@
 
                 <div id="iosPosterPreview" class="ios-poster-preview" hidden></div>
             </div>
+
 
             <div class="save-modal-actions">
 
@@ -447,12 +411,14 @@
                     PNG 이미지 다운로드
                 </button>
 
+
                 <button class="save-modal-action"
                         id="shareImageButton"
                         type="button"
                         hidden>
                     공유하고 사진 앱에 저장
                 </button>
+
 
                 <button class="save-modal-action secondary"
                         id="closeSaveModalBottom"
@@ -466,7 +432,12 @@
 
     </div>
 
-    <!-- Scripts -->
+
+
+    <!-- ========================================
+         Scripts
+    ======================================== -->
+
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 
     <script src="script.js"></script>
@@ -475,7 +446,7 @@
         document
         .getElementById('closeSaveModalBottom')
         .addEventListener('click', () => {
-            document.getElementById('closeSaveModal').click();
+        document.getElementById('closeSaveModal').click();
         });
     </script>
 
