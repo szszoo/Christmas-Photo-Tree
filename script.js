@@ -472,14 +472,69 @@ const saveHelp = document.getElementById('saveHelp');
 let currentImageBlob = null;
 let currentImageUrl = null;
 
-
-// ========================================
-// iOS 기기 확인
-// ========================================
-
 function isIOSDevice() {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+
+// ========================================
+// Canvas → Blob 변환
+// ========================================
+
+async function convertCanvasToBlob(canvas) {
+  if (isIOSDevice()) {
+    const testCanvas = document.createElement('canvas');
+
+    testCanvas.width = 10;
+    testCanvas.height = 10;
+
+    const testContext = testCanvas.getContext('2d');
+
+    if (!testContext) {
+      throw new Error('테스트 캔버스를 생성하지 못했어요.');
+    }
+
+    testContext.fillStyle = '#ff0000';
+    testContext.fillRect(0, 0, 10, 10);
+
+    try {
+      testCanvas.toDataURL('image/png');
+
+      console.log('테스트 캔버스 변환 성공');
+
+    } catch (error) {
+      console.error('테스트 캔버스 변환 실패:', error);
+      throw error;
+    }
+
+    try {
+      const dataUrl = canvas.toDataURL('image/png');
+
+      const response = await fetch(dataUrl);
+
+      return await response.blob();
+
+    } catch (error) {
+      console.error('포스터 캔버스 변환 실패:', error);
+      throw error;
+    }
+  }
+
+  return await new Promise((resolve, reject) => {
+    try {
+      canvas.toBlob(blob => {
+        if (!blob) {
+          reject(new Error('PNG 변환에 실패했어요.'));
+          return;
+        }
+
+        resolve(blob);
+      }, 'image/png');
+    } catch (error) {
+      reject(error);
+    }
+  });
 }
 
 
@@ -494,10 +549,8 @@ function openSaveModal(blob) {
 
   currentImageBlob = blob;
   currentImageUrl = URL.createObjectURL(blob);
-
   savePreview.src = currentImageUrl;
   saveModal.hidden = false;
-
   document.body.classList.add('save-modal-open');
 
   const isIOS = isIOSDevice();
@@ -505,28 +558,18 @@ function openSaveModal(blob) {
   if (isIOS) {
     shareImageButton.hidden = false;
     downloadImageButton.hidden = true;
-
     saveHelp.textContent =
       '아래 공유 버튼을 눌러 ‘이미지 저장’을 선택해주세요. 공유가 지원되지 않으면 이미지를 길게 눌러 저장할 수 있어요.';
   } else {
     shareImageButton.hidden = true;
     downloadImageButton.hidden = false;
-
-    saveHelp.textContent =
-      '아래 버튼을 눌러 PNG 이미지를 기기에 저장해주세요.';
+    saveHelp.textContent = '아래 버튼을 눌러 PNG 이미지를 기기에 저장해주세요.';
   }
 }
 
-
-// ========================================
-// 모달 닫기
-// ========================================
-
 function closeModal() {
   saveModal.hidden = true;
-
   document.body.classList.remove('save-modal-open');
-
   savePreview.removeAttribute('src');
 
   if (currentImageUrl) {
@@ -537,108 +580,47 @@ function closeModal() {
   currentImageBlob = null;
 }
 
-
-// ========================================
-// PNG 다운로드
-// ========================================
-
 function downloadCurrentImage() {
   if (!currentImageBlob || !currentImageUrl) return;
 
   const link = document.createElement('a');
-
   link.href = currentImageUrl;
   link.download = 'our-christmas-memories.png';
-
   document.body.appendChild(link);
-
   link.click();
   link.remove();
 }
 
 
 // ========================================
-// 캔버스 PNG 변환
-// ========================================
-
-async function convertCanvasToBlob(canvas) {
-  if (isIOSDevice()) {
-    // iOS Safari: toDataURL 방식으로 PNG 변환
-    const dataUrl = canvas.toDataURL('image/png');
-
-    const base64Data = dataUrl.split(',')[1];
-
-    if (!base64Data) {
-      throw new Error('PNG 이미지 데이터를 생성하지 못했어요.');
-    }
-
-    const binaryData = atob(base64Data);
-    const bytes = new Uint8Array(binaryData.length);
-
-    for (let i = 0; i < binaryData.length; i++) {
-      bytes[i] = binaryData.charCodeAt(i);
-    }
-
-    return new Blob([bytes], {
-      type: 'image/png'
-    });
-
-  } else {
-    // PC 및 Android: 기존 toBlob 방식
-    return await new Promise((resolve, reject) => {
-      try {
-        canvas.toBlob(result => {
-          if (!result) {
-            reject(new Error('PNG 변환 결과가 비어 있어요.'));
-            return;
-          }
-
-          resolve(result);
-
-        }, 'image/png');
-
-      } catch (error) {
-        reject(error);
-      }
-    });
-  }
-}
-
-
-// ========================================
-// 포스터 저장 버튼
+// 저장 버튼
 // ========================================
 
 saveButton.addEventListener('click', async () => {
   const original = saveButton.innerHTML;
-
-  let saveStage = '저장 준비';
-
   saveButton.textContent = '이미지 만드는 중…';
   saveButton.disabled = true;
+
+  let saveStage = '준비';
 
   try {
     if (!window.html2canvas) {
       throw new Error('이미지 저장 라이브러리를 불러오지 못했어요.');
     }
 
-    // 1. 사진 로딩
     saveStage = '사진 로딩';
 
     await waitForImages(poster);
-
-    // 2. 폰트 로딩
-    saveStage = '폰트 로딩';
 
     if (document.fonts) {
       await document.fonts.ready;
     }
 
     await new Promise(resolve => {
-      requestAnimationFrame(() =>
-        requestAnimationFrame(resolve)
-      );
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
     });
+
+    saveStage = '포스터 캡처';
 
     const posterWidth = poster.offsetWidth;
     const posterHeight = poster.offsetHeight;
@@ -651,21 +633,16 @@ saveButton.addEventListener('click', async () => {
       height: frame.offsetHeight
     }));
 
-    // 3. html2canvas 캡처
-    saveStage = '포스터 캡처';
-
     const canvas = await html2canvas(poster, {
-      scale: isIOSDevice() ? 2 : 3,
+      scale: 3,
       width: posterWidth,
       height: posterHeight,
       useCORS: true,
-      allowTaint: false,
       backgroundColor: null,
       logging: false,
 
       onclone: clonedDoc => {
-        const clonedPoster =
-          clonedDoc.getElementById('poster');
+        const clonedPoster = clonedDoc.getElementById('poster');
 
         if (clonedPoster) {
           clonedPoster.style.width = `${posterWidth}px`;
@@ -708,26 +685,16 @@ saveButton.addEventListener('click', async () => {
       }
     });
 
-    // 4. PNG 변환
     saveStage = 'PNG 변환';
 
     const blob = await convertCanvasToBlob(canvas);
 
-    if (!blob || blob.size === 0) {
-      throw new Error('PNG 이미지 변환에 실패했어요.');
-    }
-
-    // 5. 미리보기 표시
-    saveStage = '미리보기 표시';
+    saveStage = '미리보기 생성';
 
     openSaveModal(blob);
 
   } catch (error) {
-    console.error(
-      `PNG 생성 오류 (${saveStage}):`,
-      error,
-      error.stack
-    );
+    console.error(`${saveStage} 단계 오류:`, error);
 
     alert(
       `${saveStage} 단계에서 오류가 발생했어요.\n\n${error.name}: ${error.message}`
@@ -741,15 +708,10 @@ saveButton.addEventListener('click', async () => {
 
 
 // ========================================
-// 다운로드 버튼
+// 다운로드 및 공유
 // ========================================
 
 downloadImageButton.addEventListener('click', downloadCurrentImage);
-
-
-// ========================================
-// iOS 이미지 공유
-// ========================================
 
 shareImageButton.addEventListener('click', async () => {
   if (!currentImageBlob) return;
@@ -770,7 +732,6 @@ shareImageButton.addEventListener('click', async () => {
         title: 'Our Christmas Archive',
         text: 'My Christmas Memories'
       });
-
     } else {
       saveHelp.textContent =
         '이 브라우저에서는 이미지 공유를 지원하지 않아요. 미리보기 이미지를 길게 눌러 사진 앱에 저장해주세요.';
@@ -788,15 +749,13 @@ shareImageButton.addEventListener('click', async () => {
 
 
 // ========================================
-// 모달 닫기 이벤트
+// 모달 닫기
 // ========================================
 
 closeSaveModal.addEventListener('click', closeModal);
 
 saveModal.addEventListener('click', event => {
-  if (event.target === saveModal) {
-    closeModal();
-  }
+  if (event.target === saveModal) closeModal();
 });
 
 document.addEventListener('keydown', event => {
