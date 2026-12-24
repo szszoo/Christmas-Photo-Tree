@@ -558,6 +558,54 @@ function downloadCurrentImage() {
 
 
 // ========================================
+// 캔버스 PNG 변환
+// ========================================
+
+async function convertCanvasToBlob(canvas) {
+  if (isIOSDevice()) {
+    // iOS Safari: toDataURL 방식으로 PNG 변환
+    const dataUrl = canvas.toDataURL('image/png');
+
+    const base64Data = dataUrl.split(',')[1];
+
+    if (!base64Data) {
+      throw new Error('PNG 이미지 데이터를 생성하지 못했어요.');
+    }
+
+    const binaryData = atob(base64Data);
+    const bytes = new Uint8Array(binaryData.length);
+
+    for (let i = 0; i < binaryData.length; i++) {
+      bytes[i] = binaryData.charCodeAt(i);
+    }
+
+    return new Blob([bytes], {
+      type: 'image/png'
+    });
+
+  } else {
+    // PC 및 Android: 기존 toBlob 방식
+    return await new Promise((resolve, reject) => {
+      try {
+        canvas.toBlob(result => {
+          if (!result) {
+            reject(new Error('PNG 변환 결과가 비어 있어요.'));
+            return;
+          }
+
+          resolve(result);
+
+        }, 'image/png');
+
+      } catch (error) {
+        reject(error);
+      }
+    });
+  }
+}
+
+
+// ========================================
 // 포스터 저장 버튼
 // ========================================
 
@@ -663,21 +711,11 @@ saveButton.addEventListener('click', async () => {
     // 4. PNG 변환
     saveStage = 'PNG 변환';
 
-    const blob = await new Promise((resolve, reject) => {
-      try {
-        canvas.toBlob(result => {
-          if (!result) {
-            reject(new Error('PNG 변환 결과가 비어 있어요.'));
-            return;
-          }
+    const blob = await convertCanvasToBlob(canvas);
 
-          resolve(result);
-        }, 'image/png');
-
-      } catch (error) {
-        reject(error);
-      }
-    });
+    if (!blob || blob.size === 0) {
+      throw new Error('PNG 이미지 변환에 실패했어요.');
+    }
 
     // 5. 미리보기 표시
     saveStage = '미리보기 표시';
