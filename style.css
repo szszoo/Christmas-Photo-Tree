@@ -455,8 +455,6 @@ body {
         box-shadow: 0 12px 28px #0008, 0 0 0 2px #f1a096;
     }
 
-/* 폴라로이드 사진 영역 */
-
 .photo-image {
     position: relative;
     display: block;
@@ -466,8 +464,6 @@ body {
     background: #d8d5cb;
     padding: 0;
 }
-
-    /* 실제 사진 */
 
     .photo-image img {
         position: absolute;
@@ -484,8 +480,6 @@ body {
         filter: saturate(.88) contrast(1.03);
     }
 
-/* 사진 하단 번호 */
-
 .photo-card .card-number {
     position: absolute;
     bottom: 3px;
@@ -493,8 +487,6 @@ body {
     font: clamp(5px, .7vw, 8px) 'DM Serif Display', serif;
     color: #5e554a;
 }
-
-/* 사진이 아직 들어가지 않은 빈 프레임 */
 
 .photo-card.empty {
     background: #eee9dcbb;
@@ -569,27 +561,18 @@ body {
    저장 버튼
 ========================= */
 
-.preview-actions {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    width: min(100%, 650px);
-    margin: 15px auto 0;
-}
-
-    .preview-actions p {
-        font-size: 10px;
-        color: #8498a2;
-        margin: 0;
-    }
-
 .save-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 58px;
+    margin-top: 40px;
+    padding: 0 22px;
     border: 0;
     background: #f18c7e;
     color: #172a37;
-    padding: 12px 18px;
-    font: 12px 'Jua', sans-serif;
+    font: 14px 'Jua', sans-serif;
     cursor: pointer;
     white-space: nowrap;
     transition: .2s;
@@ -600,8 +583,9 @@ body {
     }
 
     .save-button span {
-        font-size: 16px;
-        margin-left: 8px;
+        font-size: 20px;
+        margin-left: 12px;
+        flex-shrink: 0;
     }
 
 /* =========================
@@ -710,16 +694,6 @@ footer {
         font-size: 8px;
     }
 
-    .preview-actions p {
-        max-width: 145px;
-        line-height: 1.6;
-    }
-
-    .save-button {
-        padding: 12px 13px;
-        font-size: 11px;
-    }
-
     .poster-caption {
         bottom: 7.5%;
     }
@@ -743,7 +717,7 @@ footer {
         padding: clamp(3px, 1vw, 5px) clamp(3px, 1vw, 5px) clamp(10px, 2vw, 14px);
     }
 
-        /* 모바일 폴라로이드 하단 문구 크기 조정 */
+        /* 모바일 폴라로이드 하단 문구 */
 
         .photo-card .card-number {
             left: 3px;
@@ -752,32 +726,17 @@ footer {
             letter-spacing: -0.2px;
         }
 
+    /* 모바일 저장 버튼 */
+
+    .editor-panel .save-button {
+        width: 100%;
+        min-height: 58px;
+        margin-top: 40px;
+        padding: 0 22px;
+        font-size: 14px;
+    }
+
     footer {
         padding-top: 35px;
     }
-
-    /* 왼쪽 패널 하단 저장 버튼 */
-
-    .editor-panel .save-button {
-        display: block;
-        width: 100%;
-        margin-top: 40px;
-        padding: 14px 18px;
-        border: 0;
-        background: #f18c7e;
-        color: #172a37;
-        font: 12px 'Jua', sans-serif;
-        cursor: pointer;
-        white-space: nowrap;
-        transition: .2s;
-    }
-
-        .editor-panel .save-button:hover {
-            background: #ffc0ae;
-        }
-
-        .editor-panel .save-button span {
-            font-size: 16px;
-            margin-left: 8px;
-        }
 }
