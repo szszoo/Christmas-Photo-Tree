@@ -1,3 +1,4 @@
+
 const MAX_PHOTOS = 15;
 
 const photoInput = document.getElementById('photoInput');
@@ -9,11 +10,8 @@ const poster = document.getElementById('poster');
 let photos = [];
 let activeTheme = 'blue';
 
-// ========================================
 // 사진 슬롯 위치
 // [가로 중심 위치, 세로 위치, 사진 너비]
-// ========================================
-
 const slots = [
   [50, 0, 21],
   [40, 17, 20],
@@ -35,6 +33,7 @@ const slots = [
 const rotations = [
   -3, 3, -3, -4, 2, 4, 3, -2, 2, -3, -4, 2, -2, 3, -3
 ];
+
 
 // ========================================
 // 사진 추가
@@ -93,6 +92,7 @@ photoInput.addEventListener('change', async (event) => {
   }
 });
 
+
 // ========================================
 // 트리 렌더링
 // ========================================
@@ -146,6 +146,7 @@ function render() {
   renderThumbs();
 }
 
+
 // ========================================
 // 사진 썸네일
 // ========================================
@@ -190,6 +191,7 @@ function renderThumbs() {
     thumbList.append(item);
   });
 }
+
 
 // ========================================
 // 사진 드래그 이동
@@ -258,6 +260,7 @@ function enableDrag(card) {
   });
 }
 
+
 // ========================================
 // HTML 특수문자 처리
 // ========================================
@@ -271,6 +274,7 @@ function escapeHtml(value) {
     "'": '&#39;'
   }[c]));
 }
+
 
 // ========================================
 // 제목 줄바꿈
@@ -292,6 +296,7 @@ function splitTitle(value) {
   return `${escapeHtml(words.slice(0, midpoint).join(' '))}<br>${escapeHtml(words.slice(midpoint).join(' '))}`;
 }
 
+
 // ========================================
 // 텍스트 편집
 // ========================================
@@ -309,6 +314,7 @@ document.getElementById('dateInput').addEventListener('input', e => {
   document.getElementById('posterDate').textContent = e.target.value;
 });
 
+
 // ========================================
 // 배경 테마 변경
 // ========================================
@@ -325,9 +331,9 @@ document.querySelectorAll('.theme-dot').forEach(button => {
   });
 });
 
+
 // ========================================
 // 초기화
-// 초기화 버튼이 HTML에 있을 때만 실행
 // ========================================
 
 const resetButton = document.getElementById('resetButton');
@@ -372,6 +378,7 @@ if (resetButton) {
   });
 }
 
+
 // ========================================
 // 이미지 로딩 대기
 // ========================================
@@ -396,6 +403,7 @@ async function waitForImages(container) {
   );
 }
 
+
 // ========================================
 // 사진 크롭 및 저장용 데이터 생성
 // ========================================
@@ -414,7 +422,6 @@ function createCroppedPhotoData(img, targetRatio = 1) {
   let sw = sourceWidth;
   let sh = sourceHeight;
 
-  // object-fit: cover와 동일한 중앙 크롭
   if (sourceRatio > targetRatio) {
     sw = sourceHeight * targetRatio;
     sx = (sourceWidth - sw) / 2;
@@ -449,6 +456,7 @@ function createCroppedPhotoData(img, targetRatio = 1) {
   return cropCanvas.toDataURL('image/png');
 }
 
+
 // ========================================
 // 포스터 이미지 생성 및 저장
 // ========================================
@@ -464,13 +472,21 @@ const saveHelp = document.getElementById('saveHelp');
 let currentImageBlob = null;
 let currentImageUrl = null;
 
-// 아이폰 및 아이패드 판별
+
+// ========================================
+// iOS 기기 확인
+// ========================================
+
 function isIOSDevice() {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
-// 저장 미리보기 열기
+
+// ========================================
+// 저장 미리보기 모달
+// ========================================
+
 function openSaveModal(blob) {
   if (currentImageUrl) {
     URL.revokeObjectURL(currentImageUrl);
@@ -480,7 +496,6 @@ function openSaveModal(blob) {
   currentImageUrl = URL.createObjectURL(blob);
 
   savePreview.src = currentImageUrl;
-
   saveModal.hidden = false;
 
   document.body.classList.add('save-modal-open');
@@ -502,7 +517,11 @@ function openSaveModal(blob) {
   }
 }
 
-// 저장 미리보기 닫기
+
+// ========================================
+// 모달 닫기
+// ========================================
+
 function closeModal() {
   saveModal.hidden = true;
 
@@ -518,7 +537,11 @@ function closeModal() {
   currentImageBlob = null;
 }
 
-// PC 및 Android PNG 다운로드
+
+// ========================================
+// PNG 다운로드
+// ========================================
+
 function downloadCurrentImage() {
   if (!currentImageBlob || !currentImageUrl) return;
 
@@ -533,12 +556,15 @@ function downloadCurrentImage() {
   link.remove();
 }
 
+
 // ========================================
-// 저장 버튼
+// 포스터 저장 버튼
 // ========================================
 
 saveButton.addEventListener('click', async () => {
   const original = saveButton.innerHTML;
+
+  let saveStage = '저장 준비';
 
   saveButton.textContent = '이미지 만드는 중…';
   saveButton.disabled = true;
@@ -548,23 +574,27 @@ saveButton.addEventListener('click', async () => {
       throw new Error('이미지 저장 라이브러리를 불러오지 못했어요.');
     }
 
-    // 이미지 로딩 대기
+    // 1. 사진 로딩
+    saveStage = '사진 로딩';
+
     await waitForImages(poster);
 
-    // 폰트 로딩 대기
+    // 2. 폰트 로딩
+    saveStage = '폰트 로딩';
+
     if (document.fonts) {
       await document.fonts.ready;
     }
 
-    // 화면 렌더링 대기
     await new Promise(resolve => {
-      requestAnimationFrame(() => requestAnimationFrame(resolve));
+      requestAnimationFrame(() =>
+        requestAnimationFrame(resolve)
+      );
     });
 
     const posterWidth = poster.offsetWidth;
     const posterHeight = poster.offsetHeight;
 
-    // 사진 프레임 크기 기록
     const photoFrames = [
       ...poster.querySelectorAll('.photo-image')
     ].map(frame => ({
@@ -573,29 +603,27 @@ saveButton.addEventListener('click', async () => {
       height: frame.offsetHeight
     }));
 
-    // 포스터 캡처
-    const canvas = await html2canvas(poster, {
-      // 아이폰은 메모리 부담을 줄이기 위해 배율 2 적용
-      scale: isIOSDevice() ? 2 : 3,
+    // 3. html2canvas 캡처
+    saveStage = '포스터 캡처';
 
+    const canvas = await html2canvas(poster, {
+      scale: isIOSDevice() ? 2 : 3,
       width: posterWidth,
       height: posterHeight,
-
       useCORS: true,
       allowTaint: false,
-
       backgroundColor: null,
       logging: false,
 
       onclone: clonedDoc => {
-        const clonedPoster = clonedDoc.getElementById('poster');
+        const clonedPoster =
+          clonedDoc.getElementById('poster');
 
         if (clonedPoster) {
           clonedPoster.style.width = `${posterWidth}px`;
           clonedPoster.style.height = `${posterHeight}px`;
         }
 
-        // 사진 프레임 크기 유지
         photoFrames.forEach(frame => {
           const clonedFrame = clonedDoc.querySelector(
             `.photo-image[data-index="${frame.index}"]`
@@ -627,52 +655,45 @@ saveButton.addEventListener('click', async () => {
           }
         });
 
-        // 드래그 중인 클래스 제거
         clonedDoc.querySelectorAll('.photo-card.dragging')
           .forEach(card => card.classList.remove('dragging'));
       }
     });
 
-    // ========================================
-    // Canvas → PNG Blob 변환
-    // ========================================
+    // 4. PNG 변환
+    saveStage = 'PNG 변환';
 
-    let blob;
+    const blob = await new Promise((resolve, reject) => {
+      try {
+        canvas.toBlob(result => {
+          if (!result) {
+            reject(new Error('PNG 변환 결과가 비어 있어요.'));
+            return;
+          }
 
-    try {
-      blob = await new Promise((resolve, reject) => {
-        try {
-          canvas.toBlob(result => {
-            if (!result) {
-              reject(new Error('PNG 변환에 실패했어요.'));
-              return;
-            }
+          resolve(result);
+        }, 'image/png');
 
-            resolve(result);
-          }, 'image/png');
+      } catch (error) {
+        reject(error);
+      }
+    });
 
-        } catch (error) {
-          reject(error);
-        }
-      });
+    // 5. 미리보기 표시
+    saveStage = '미리보기 표시';
 
-    } catch (error) {
-      console.error('캔버스 PNG 변환 실패:', error);
-
-      throw new Error(`이미지 변환 오류: ${error.message}`);
-    }
-
-    if (!blob) {
-      throw new Error('이미지 변환에 실패했어요. 다시 시도해주세요.');
-    }
-
-    // 저장 미리보기 열기
     openSaveModal(blob);
 
   } catch (error) {
-    console.error('PNG 생성 오류:', error);
+    console.error(
+      `PNG 생성 오류 (${saveStage}):`,
+      error,
+      error.stack
+    );
 
-    alert(error.message || '이미지 생성에 실패했어요.');
+    alert(
+      `${saveStage} 단계에서 오류가 발생했어요.\n\n${error.name}: ${error.message}`
+    );
 
   } finally {
     saveButton.innerHTML = original;
@@ -680,14 +701,16 @@ saveButton.addEventListener('click', async () => {
   }
 });
 
+
 // ========================================
-// PC 및 Android 다운로드 버튼
+// 다운로드 버튼
 // ========================================
 
 downloadImageButton.addEventListener('click', downloadCurrentImage);
 
+
 // ========================================
-// 아이폰 이미지 공유
+// iOS 이미지 공유
 // ========================================
 
 shareImageButton.addEventListener('click', async () => {
@@ -725,8 +748,9 @@ shareImageButton.addEventListener('click', async () => {
   }
 });
 
+
 // ========================================
-// 저장 팝업 닫기
+// 모달 닫기 이벤트
 // ========================================
 
 closeSaveModal.addEventListener('click', closeModal);
@@ -742,6 +766,7 @@ document.addEventListener('keydown', event => {
     closeModal();
   }
 });
+
 
 // ========================================
 // 최초 실행
