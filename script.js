@@ -594,14 +594,59 @@ document.getElementById('saveButton').addEventListener('click', async () => {
         imageUrl = URL.createObjectURL(blob);
 
         if (isIOS) {
-            // 아이폰: 새 탭에서 이미지 열기
-            imageWindow.location.href = imageUrl;
+    // 아이폰: 새 탭 내부에 이미지 직접 표시
+    imageWindow.document.open();
 
-            alert(
-                '이미지가 새 탭에 열렸어요.\n\n' +
-                '이미지를 길게 누른 다음 ' +
-                '"사진에 저장"을 선택해주세요.'
-            );
+    imageWindow.document.write(`
+        <!DOCTYPE html>
+        <html lang="ko">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport"
+                content="width=device-width, initial-scale=1.0">
+            <title>Our Christmas Archive</title>
+            <style>
+                * {
+                    box-sizing: border-box;
+                }
+
+                body {
+                    margin: 0;
+                    padding: 16px;
+                    min-height: 100vh;
+                    background: #172b43;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                }
+
+                img {
+                    display: block;
+                    width: 100%;
+                    height: auto;
+                    object-fit: contain;
+                }
+
+                p {
+                    color: white;
+                    font-size: 14px;
+                    text-align: center;
+                    position: fixed;
+                    bottom: 10px;
+                    left: 0;
+                    right: 0;
+                }
+            </style>
+        </head>
+        <body>
+            <img src="${imageUrl}" alt="Christmas Memories">
+            <p>이미지를 길게 눌러 사진 앱에 저장해주세요.</p>
+        </body>
+        </html>
+    `);
+
+    imageWindow.document.close();
+}
 
         } else {
             // PC 및 갤럭시: 기존 다운로드 방식
