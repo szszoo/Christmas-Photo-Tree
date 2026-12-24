@@ -135,6 +135,11 @@ body {
     margin: 0 0 18px;
 }
 
+    .panel-desc strong {
+        font-weight: 700;
+        color: #d4dce0;
+    }
+
 .upload-button {
     height: 43px;
     display: flex;
@@ -599,31 +604,6 @@ body {
         margin-left: 8px;
     }
 
-/* 편집 패널 하단 저장 버튼 */
-
-.editor-panel .save-button {
-    display: block;
-    width: 100%;
-    margin-top: 40px;
-    padding: 14px 18px;
-    border: 0;
-    background: #f18c7e;
-    color: #172a37;
-    font: 12px 'Jua', sans-serif;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: .2s;
-}
-
-    .editor-panel .save-button:hover {
-        background: #ffc0ae;
-    }
-
-    .editor-panel .save-button span {
-        font-size: 16px;
-        margin-left: 8px;
-    }
-
 /* =========================
    푸터
 ========================= */
@@ -740,11 +720,6 @@ footer {
         font-size: 11px;
     }
 
-    .editor-panel .save-button {
-        padding: 14px 13px;
-        font-size: 11px;
-    }
-
     .poster-caption {
         bottom: 7.5%;
     }
@@ -768,18 +743,41 @@ footer {
         padding: clamp(3px, 1vw, 5px) clamp(3px, 1vw, 5px) clamp(10px, 2vw, 14px);
     }
 
+        /* 모바일 폴라로이드 하단 문구 크기 조정 */
+
         .photo-card .card-number {
-            left: 4px;
+            left: 3px;
             bottom: 2px;
+            font-size: clamp(3px, 1.05vw, 5px);
+            letter-spacing: -0.2px;
         }
 
     footer {
         padding-top: 35px;
     }
-}
-.panel-desc strong {
-    display: inline-block;
-    margin-top: 6px;
-    color: #e9e5d9;
-    font-weight: 700;
+
+    /* 왼쪽 패널 하단 저장 버튼 */
+
+    .editor-panel .save-button {
+        display: block;
+        width: 100%;
+        margin-top: 40px;
+        padding: 14px 18px;
+        border: 0;
+        background: #f18c7e;
+        color: #172a37;
+        font: 12px 'Jua', sans-serif;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: .2s;
+    }
+
+        .editor-panel .save-button:hover {
+            background: #ffc0ae;
+        }
+
+        .editor-panel .save-button span {
+            font-size: 16px;
+            margin-left: 8px;
+        }
 }
