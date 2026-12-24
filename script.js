@@ -1,4 +1,3 @@
-
 const MAX_PHOTOS = 15;
 
 const photoInput = document.getElementById('photoInput');
@@ -461,225 +460,221 @@ function createCroppedPhotoData(img, targetRatio = 1) {
 
 
 // ========================================
-// 포스터 PNG 저장 (아이폰 호환)
+// 포스터 이미지 생성 및 저장
 // ========================================
 
-document.getElementById('saveButton').addEventListener('click', async () => {
-    const button = document.getElementById('saveButton');
-    const original = button.innerHTML;
+const saveButton = document.getElementById('saveButton');
+const saveModal = document.getElementById('saveModal');
+const savePreview = document.getElementById('savePreview');
+const closeSaveModal = document.getElementById('closeSaveModal');
+const downloadImageButton = document.getElementById('downloadImageButton');
+const shareImageButton = document.getElementById('shareImageButton');
+const saveHelp = document.getElementById('saveHelp');
 
-    // iOS 기기 확인
-    const isIOS =
-        /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let currentImageBlob = null;
+let currentImageUrl = null;
 
-    // iOS에서는 클릭 순간 새 탭을 미리 열어 팝업 차단 방지
-    let imageWindow = null;
-
-    if (isIOS) {
-        imageWindow = window.open('about:blank', '_blank');
-
-        if (!imageWindow) {
-            alert('새 탭이 차단되었어요. Safari의 팝업 차단 설정을 확인해주세요.');
-            return;
-        }
-    }
-
-    button.textContent = '이미지 만드는 중…';
-    button.disabled = true;
-
-    let imageUrl = null;
-
-    try {
-        if (!window.html2canvas) {
-            throw new Error('이미지 저장 라이브러리를 불러오지 못했어요.');
-        }
-
-        // 사진 로딩 대기
-        await waitForImages(poster);
-
-        // 폰트 로딩 대기
-        if (document.fonts) {
-            await document.fonts.ready;
-        }
-
-        // 화면 레이아웃 계산 대기
-        await new Promise(resolve => {
-            requestAnimationFrame(() => {
-                requestAnimationFrame(resolve);
-            });
-        });
-
-        // 포스터 크기 기록
-        const posterWidth = poster.offsetWidth;
-        const posterHeight = poster.offsetHeight;
-
-        // 사진 프레임 크기 기록
-        const photoFrames = [
-            ...poster.querySelectorAll('.photo-image')
-        ].map(frame => ({
-            index: frame.dataset.index,
-            width: frame.offsetWidth,
-            height: frame.offsetHeight
-        }));
-
-        // 포스터 캡처
-        const canvas = await html2canvas(poster, {
-            scale: 3,
-            width: posterWidth,
-            height: posterHeight,
-            useCORS: true,
-            backgroundColor: null,
-            logging: false,
-
-            onclone: (clonedDoc) => {
-                const clonedPoster =
-                    clonedDoc.getElementById('poster');
-
-                if (clonedPoster) {
-                    clonedPoster.style.width = `${posterWidth}px`;
-                    clonedPoster.style.height = `${posterHeight}px`;
-                }
-
-                // 사진 프레임 크기 유지
-                photoFrames.forEach(frame => {
-                    const clonedFrame = clonedDoc.querySelector(
-                        `.photo-image[data-index="${frame.index}"]`
-                    );
-
-                    if (!clonedFrame) return;
-
-                    clonedFrame.style.width = `${frame.width}px`;
-                    clonedFrame.style.height = `${frame.height}px`;
-                    clonedFrame.style.aspectRatio = 'auto';
-                    clonedFrame.style.padding = '0';
-                    clonedFrame.style.position = 'relative';
-                    clonedFrame.style.overflow = 'hidden';
-                    clonedFrame.style.boxSizing = 'border-box';
-
-                    const clonedImg = clonedFrame.querySelector('img');
-
-                    if (clonedImg) {
-                        clonedImg.style.position = 'absolute';
-                        clonedImg.style.top = '0';
-                        clonedImg.style.left = '0';
-                        clonedImg.style.width = '100%';
-                        clonedImg.style.height = '100%';
-                        clonedImg.style.maxWidth = 'none';
-                        clonedImg.style.objectFit = 'cover';
-                        clonedImg.style.objectPosition = 'center center';
-                        clonedImg.style.margin = '0';
-                        clonedImg.style.padding = '0';
-                    }
-                });
-
-                // 드래그 효과 제거
-                clonedDoc.querySelectorAll('.photo-card.dragging')
-                    .forEach(card => {
-                        card.classList.remove('dragging');
-                    });
-            }
-        });
-
-        // PNG Blob 생성
-        const blob = await new Promise(resolve => {
-            canvas.toBlob(resolve, 'image/png');
-        });
-
-        if (!blob) {
-            throw new Error('이미지 변환에 실패했어요. 다시 시도해주세요.');
-        }
-
-        // 이미지 URL 생성
-        imageUrl = URL.createObjectURL(blob);
-
-        if (isIOS) {
-    // 아이폰: 새 탭 내부에 이미지 직접 표시
-    imageWindow.document.open();
-
-    imageWindow.document.write(`
-        <!DOCTYPE html>
-        <html lang="ko">
-        <head>
-            <meta charset="UTF-8">
-            <meta name="viewport"
-                content="width=device-width, initial-scale=1.0">
-            <title>Our Christmas Archive</title>
-            <style>
-                * {
-                    box-sizing: border-box;
-                }
-
-                body {
-                    margin: 0;
-                    padding: 16px;
-                    min-height: 100vh;
-                    background: #172b43;
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                }
-
-                img {
-                    display: block;
-                    width: 100%;
-                    height: auto;
-                    object-fit: contain;
-                }
-
-                p {
-                    color: white;
-                    font-size: 14px;
-                    text-align: center;
-                    position: fixed;
-                    bottom: 10px;
-                    left: 0;
-                    right: 0;
-                }
-            </style>
-        </head>
-        <body>
-            <img src="${imageUrl}" alt="Christmas Memories">
-            <p>이미지를 길게 눌러 사진 앱에 저장해주세요.</p>
-        </body>
-        </html>
-    `);
-
-    imageWindow.document.close();
+function isIOSDevice() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
-        } else {
-            // PC 및 갤럭시: 기존 다운로드 방식
-            const link = document.createElement('a');
+function openSaveModal(blob) {
+  if (currentImageUrl) {
+    URL.revokeObjectURL(currentImageUrl);
+  }
 
-            link.download = 'our-christmas-memories.png';
-            link.href = imageUrl;
+  currentImageBlob = blob;
+  currentImageUrl = URL.createObjectURL(blob);
+  savePreview.src = currentImageUrl;
+  saveModal.hidden = false;
+  document.body.classList.add('save-modal-open');
 
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
+  const isIOS = isIOSDevice();
 
-            // 다운로드 완료 후 URL 정리
-            setTimeout(() => {
-                URL.revokeObjectURL(imageUrl);
-            }, 10000);
-        }
+  if (isIOS) {
+    shareImageButton.hidden = false;
+    downloadImageButton.hidden = true;
+    saveHelp.textContent =
+      '아래 공유 버튼을 눌러 ‘이미지 저장’을 선택해주세요. 공유가 지원되지 않으면 이미지를 길게 눌러 저장할 수 있어요.';
+  } else {
+    shareImageButton.hidden = true;
+    downloadImageButton.hidden = false;
+    saveHelp.textContent = '아래 버튼을 눌러 PNG 이미지를 기기에 저장해주세요.';
+  }
+}
 
-    } catch (error) {
-        console.error('PNG 저장 오류:', error);
+function closeModal() {
+  saveModal.hidden = true;
+  document.body.classList.remove('save-modal-open');
+  savePreview.removeAttribute('src');
 
-        if (imageWindow && !imageWindow.closed) {
-            imageWindow.close();
-        }
+  if (currentImageUrl) {
+    URL.revokeObjectURL(currentImageUrl);
+    currentImageUrl = null;
+  }
 
-        alert(error.message || '이미지 저장에 실패했어요.');
+  currentImageBlob = null;
+}
 
-    } finally {
-        button.innerHTML = original;
-        button.disabled = false;
+function downloadCurrentImage() {
+  if (!currentImageBlob || !currentImageUrl) return;
+
+  const link = document.createElement('a');
+  link.href = currentImageUrl;
+  link.download = 'our-christmas-memories.png';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+saveButton.addEventListener('click', async () => {
+  const original = saveButton.innerHTML;
+  saveButton.textContent = '이미지 만드는 중…';
+  saveButton.disabled = true;
+
+  try {
+    if (!window.html2canvas) {
+      throw new Error('이미지 저장 라이브러리를 불러오지 못했어요.');
     }
+
+    await waitForImages(poster);
+
+    if (document.fonts) {
+      await document.fonts.ready;
+    }
+
+    await new Promise(resolve => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
+
+    const posterWidth = poster.offsetWidth;
+    const posterHeight = poster.offsetHeight;
+
+    const photoFrames = [
+      ...poster.querySelectorAll('.photo-image')
+    ].map(frame => ({
+      index: frame.dataset.index,
+      width: frame.offsetWidth,
+      height: frame.offsetHeight
+    }));
+
+    const canvas = await html2canvas(poster, {
+      scale: 3,
+      width: posterWidth,
+      height: posterHeight,
+      useCORS: true,
+      backgroundColor: null,
+      logging: false,
+
+      onclone: clonedDoc => {
+        const clonedPoster = clonedDoc.getElementById('poster');
+
+        if (clonedPoster) {
+          clonedPoster.style.width = `${posterWidth}px`;
+          clonedPoster.style.height = `${posterHeight}px`;
+        }
+
+        photoFrames.forEach(frame => {
+          const clonedFrame = clonedDoc.querySelector(
+            `.photo-image[data-index="${frame.index}"]`
+          );
+
+          if (!clonedFrame) return;
+
+          clonedFrame.style.width = `${frame.width}px`;
+          clonedFrame.style.height = `${frame.height}px`;
+          clonedFrame.style.aspectRatio = 'auto';
+          clonedFrame.style.padding = '0';
+          clonedFrame.style.position = 'relative';
+          clonedFrame.style.overflow = 'hidden';
+          clonedFrame.style.boxSizing = 'border-box';
+
+          const clonedImg = clonedFrame.querySelector('img');
+
+          if (clonedImg) {
+            clonedImg.style.position = 'absolute';
+            clonedImg.style.top = '0';
+            clonedImg.style.left = '0';
+            clonedImg.style.width = '100%';
+            clonedImg.style.height = '100%';
+            clonedImg.style.maxWidth = 'none';
+            clonedImg.style.objectFit = 'cover';
+            clonedImg.style.objectPosition = 'center center';
+            clonedImg.style.margin = '0';
+            clonedImg.style.padding = '0';
+          }
+        });
+
+        clonedDoc.querySelectorAll('.photo-card.dragging')
+          .forEach(card => card.classList.remove('dragging'));
+      }
+    });
+
+    const blob = await new Promise(resolve => {
+      canvas.toBlob(resolve, 'image/png');
+    });
+
+    if (!blob) {
+      throw new Error('이미지 변환에 실패했어요. 다시 시도해주세요.');
+    }
+
+    openSaveModal(blob);
+
+  } catch (error) {
+    console.error('PNG 생성 오류:', error);
+    alert(error.message || '이미지 생성에 실패했어요.');
+  } finally {
+    saveButton.innerHTML = original;
+    saveButton.disabled = false;
+  }
 });
 
+downloadImageButton.addEventListener('click', downloadCurrentImage);
+
+shareImageButton.addEventListener('click', async () => {
+  if (!currentImageBlob) return;
+
+  try {
+    const imageFile = new File(
+      [currentImageBlob],
+      'our-christmas-memories.png',
+      { type: 'image/png' }
+    );
+
+    if (
+      navigator.share &&
+      (!navigator.canShare || navigator.canShare({ files: [imageFile] }))
+    ) {
+      await navigator.share({
+        files: [imageFile],
+        title: 'Our Christmas Archive',
+        text: 'My Christmas Memories'
+      });
+    } else {
+      saveHelp.textContent =
+        '이 브라우저에서는 이미지 공유를 지원하지 않아요. 미리보기 이미지를 길게 눌러 사진 앱에 저장해주세요.';
+    }
+  } catch (error) {
+    if (error.name !== 'AbortError') {
+      console.error('이미지 공유 오류:', error);
+      saveHelp.textContent =
+        '공유 창을 열지 못했어요. 미리보기 이미지를 길게 눌러 사진 앱에 저장해주세요.';
+    }
+  }
+});
+
+closeSaveModal.addEventListener('click', closeModal);
+
+saveModal.addEventListener('click', event => {
+  if (event.target === saveModal) closeModal();
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !saveModal.hidden) {
+    closeModal();
+  }
+});
 
 
 // ========================================
